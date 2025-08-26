@@ -35,7 +35,7 @@ type IndexerConfig struct {
 
 // Singleton config instance with default values
 var globalConfig = &Config{
-	Network: "mainnet",
+	Network: "preview",
 }
 
 func Load() (*Config, error) {

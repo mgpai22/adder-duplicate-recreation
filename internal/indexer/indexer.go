@@ -42,14 +42,14 @@ func (i *Indexer) Start() error {
 	cfg := config.GetConfig()
 	// Create pipeline
 	i.pipeline = pipeline.New()
-	hashBytes, err := hex.DecodeString("d3ef9120f4b648f0e4a3e8ed16f80791a9d5d7b14d877ef6e8e63d283867a9f5")
+	hashBytes, err := hex.DecodeString("367a13653a1f4e3dc4937f0ef6ba4aec37aab5e89400c90bd23036a44f9ca589")
 	if err != nil {
 		return fmt.Errorf("failed to decode hash: %w", err)
 	}
 	// Configure pipeline input
 	inputOpts := []input_chainsync.ChainSyncOptionFunc{
 		input_chainsync.WithIntersectPoints(
-			[]common.Point{{Hash: hashBytes, Slot: 153070178}},
+			[]common.Point{{Hash: hashBytes, Slot: 89284956}},
 		),
 		input_chainsync.WithAutoReconnect(true),
 		input_chainsync.WithNetwork(cfg.Network),
@@ -78,6 +78,7 @@ func (i *Indexer) Start() error {
 			[]string{
 				"chainsync.rollback",
 				"chainsync.block",
+				"chainsync.transaction",
 			},
 		),
 	)
@@ -107,16 +108,20 @@ func (i *Indexer) Start() error {
 func (i *Indexer) handleEvent(evt event.Event) error {
 	switch evt.Payload.(type) {
 	case input_chainsync.RollbackEvent:
+		rollbackEvent := evt.Payload.(input_chainsync.RollbackEvent)
+		slog.Info(fmt.Sprintf("Initiating rollback to slot %d (block %s)",
+			rollbackEvent.SlotNumber, rollbackEvent.BlockHash))
 		return nil
 	case input_chainsync.TransactionEvent:
+		// slog.Info("TX EVENT")
 		return nil
 	case input_chainsync.BlockEvent:
 		blockNumber := evt.Payload.(input_chainsync.BlockEvent).Block.BlockNumber()
-		slog.Info("NEW BLOCK", "block", blockNumber)
-		if blockNumber <= i.block {
-			slog.Info("DUPLICATE BLOCK", "block", blockNumber)
-			os.Exit(1)
-		}
+		slog.Info(fmt.Sprintf("NEW BLOCK: %d with %d transactions", blockNumber, len(evt.Payload.(input_chainsync.BlockEvent).Block.Transactions())))
+		// if blockNumber <= i.block {
+		// 	slog.Info("DUPLICATE BLOCK", "block", blockNumber)
+		// 	os.Exit(1)
+		// }
 		i.block = blockNumber
 	default:
 		slog.Warn("unknown event payload type", "type", fmt.Sprintf("%T", evt.Payload))
